@@ -1,8 +1,8 @@
 import './css/Marquee.css'
 
 const items = [
-  'Risol Mayo', 'Ragout Ayam', 'Smoked Beef Cheese', 'Risol Mercon',
-  'Pisang Coklat Lumer', 'Sayur Bihun', 'Frozen Pack Tersedia', 'Bisa Order Partai Besar',
+  'Risol Cheese Mayo', 'Ayam Mayo', 'Ragout Ayam Creamy', 'Ayam Pedas', 'Crab Mentai',
+  'Sausage Bolognese', 'Matcha & Cokelat', 'Dimsum Original', 'Dimsum Mentai', 'Udang Keju',
 ]
 
 export default function Marquee() {
