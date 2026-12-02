@@ -5,9 +5,16 @@ import './css/Menu.css'
 
 const filters = [
   ['semua', 'Semua'],
-  ['gurih', 'Gurih'],
-  ['pedas', 'Pedas'],
-  ['manis', 'Manis'],
+  ['risol', 'Risol'],
+  ['dimsum', 'Dimsum'],
+  ['topping', 'Topping'],
+]
+
+// judul tiap kelompok di daftar "Varian Lainnya"
+const groups = [
+  ['risol', 'Varian Risol Lainnya'],
+  ['dimsum', 'Dimsum'],
+  ['topping', 'Add Topping +Rp5.000'],
 ]
 
 export default function Menu() {
@@ -48,19 +55,27 @@ export default function Menu() {
 
         {others.length > 0 && (
           <div className="variant-list reveal">
-            <h3 className="variant-title">Varian Lainnya</h3>
-            {others.map((p) => (
-              <div key={p.id} className="variant-row">
-                <div className="variant-info">
-                  <strong>{p.name}</strong>
-                  <span className="variant-badge">{p.tag}</span>
-                  <p>{p.desc}</p>
+            {groups.map(([cat, title]) => {
+              const rows = others.filter((p) => p.category === cat)
+              if (rows.length === 0) return null
+              return (
+                <div key={cat}>
+                  <h3 className="variant-title">{title}</h3>
+                  {rows.map((p) => (
+                    <div key={p.id} className="variant-row">
+                      <div className="variant-info">
+                        <strong>{p.name}</strong>
+                        <span className="variant-badge">{p.tag}</span>
+                        <p>{p.desc}</p>
+                      </div>
+                      <div className="variant-side">
+                        <span className="variant-price">{formatIDR(p.price)}<small>{p.unit}</small></span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="variant-side">
-                  <span className="variant-price">{formatIDR(p.price)}<small>/pcs</small></span>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
 
