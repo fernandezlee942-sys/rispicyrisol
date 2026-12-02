@@ -132,7 +132,7 @@ export default function OrderPage() {
                                     <div className="order-info">
                                         <strong>{p.name}</strong>
                                         <span className="variant-badge">{p.tag}</span>
-                                        <div className="order-price">{formatIDR(p.price)}<small>/pcs</small></div>
+                                        <div className="order-price">{formatIDR(p.price)}<small>{p.unit}</small></div>
                                     </div>
                                     {qty === 0 ? (
                                         <button type="button" className="add-btn" onClick={() => changeQty(p.id, 1)}>
@@ -167,7 +167,7 @@ export default function OrderPage() {
                         )}
 
                         <div className="cart-total">
-                            <span>Total ({count} pcs)</span>
+                            <span>Total ({count} item)</span>
                             <strong>{formatIDR(total)}</strong>
                         </div>
                         <p className="cart-note">Beli 10 pcs gratis 1 — diskon dihitung manual saat konfirmasi.</p>
