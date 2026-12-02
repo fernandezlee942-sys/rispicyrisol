@@ -15,7 +15,7 @@ export default function ProductCard({ product }) {
         <div className="product-foot">
           <div className="product-price">
             {formatIDR(product.price)}
-            <span>/pcs</span>
+            <span>{product.unit}</span>
           </div>
         </div>
       </div>
