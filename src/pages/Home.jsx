@@ -36,6 +36,14 @@ export default function Home() {
     setLoading(false);
   }
 
+  /* Chip kategori hanya menampilkan kategori yang memiliki produk aktif. */
+  /* Kategori lama yang produknya sudah dinonaktifkan tidak tampil sebagai chip kosong. */
+  const kategoriTampil = categories.filter((kategori) => {
+    return products.some((product) => {
+      return product.category_id === kategori.id_kategori;
+    });
+  });
+
   /* Fungsi ini memfilter produk berdasarkan kategori yang dipilih. */
   const tampil = products.filter((product) => {
     if (activeCat === null) {
@@ -58,8 +66,8 @@ export default function Home() {
   return (
     <main className="page">
       <section className="hero">
-        <h1>Risoles Enak Buatan Rumahan</h1>
-        <p>Rispicy menjual risoles hangat dengan banyak pilihan isian. Semua risoles dibuat segar setiap hari di dapur kami.</p>
+        <h1>Risol dan Dimsum Enak Buatan Rumahan</h1>
+        <p>Rispicy menjual risol hangat dan dimsum dengan banyak pilihan isian. Semua menu dibuat segar setiap hari di dapur kami.</p>
         <a className="hero-button" href="#menu">
           Lihat Menu
         </a>
@@ -79,7 +87,7 @@ export default function Home() {
           >
             Semua
           </button>
-          {categories.map((kategori) => {
+          {kategoriTampil.map((kategori) => {
             return (
               <button
                 key={kategori.id_kategori}
