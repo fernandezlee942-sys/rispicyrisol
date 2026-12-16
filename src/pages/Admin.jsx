@@ -29,6 +29,7 @@ export default function Admin() {
   const [qrisUrl, setQrisUrl] = useState('');
   const [profilMap, setProfilMap] = useState({});
   const [buktiMap, setBuktiMap] = useState({});
+  const [pesananTerpilih, setPesananTerpilih] = useState([]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -314,6 +315,48 @@ export default function Admin() {
       return;
     }
     setPesan('Pemeriksaan selesai. Sebanyak ' + hasil.data + ' pesanan dikembalikan karena melewati batas waktu pembayaran.');
+    loadAll();
+  }
+
+
+  /* Fungsi ini memilih atau membatalkan pilihan satu pesanan untuk dihapus massal. */
+  function togglePilihPesanan(orderId) {
+    if (pesananTerpilih.includes(orderId)) {
+      setPesananTerpilih(pesananTerpilih.filter((id) => { return id !== orderId; }));
+    } else {
+      setPesananTerpilih([...pesananTerpilih, orderId]);
+    }
+  }
+
+  /* Fungsi ini memilih semua pesanan yang memiliki peringatan mencurigakan. */
+  function pilihSemuaBerperingatan() {
+    const daftar = orders.filter((order) => { return order.peringatan; }).map((order) => { return order.id_order; });
+    setPesananTerpilih(daftar);
+    setPesan('Sebanyak ' + daftar.length + ' pesanan berperingatan sudah dipilih. Periksa daftarnya sebelum menghapus.');
+  }
+
+  /* Fungsi ini menghapus daftar pesanan spam sesudah admin mengonfirmasi jumlahnya. */
+  /* Penghapusan bersifat permanen dan stok pesanan yang belum terjual dikembalikan oleh database. */
+  async function hapusPesananMassal(daftarId, keterangan) {
+    if (daftarId.length === 0) {
+      setPesan('Belum ada pesanan yang dipilih untuk dihapus.');
+      return;
+    }
+    const yakin = window.confirm(
+      'Hapus ' + daftarId.length + ' pesanan ' + keterangan + ' secara permanen. ' +
+      'Pesanan yang sudah dihapus tidak dapat dikembalikan. ' +
+      'Unduh CSV pesanan lebih dulu bila kamu masih memerlukan catatannya. Lanjutkan penghapusan.'
+    );
+    if (!yakin) {
+      return;
+    }
+    const hasil = await supabase.from('orders').delete().in('id_order', daftarId);
+    if (hasil.error) {
+      setPesan('Pesanan belum dapat dihapus. Pastikan file sql 08 sudah dijalankan, lalu coba lagi.');
+      return;
+    }
+    setPesananTerpilih([]);
+    setPesan('Sebanyak ' + daftarId.length + ' pesanan ' + keterangan + ' sudah dihapus permanen.');
     loadAll();
   }
 
@@ -648,7 +691,33 @@ export default function Admin() {
             <button type="button" className="btn-light" onClick={() => { periksaKedaluwarsa(); }}>
               Periksa Pesanan Kedaluwarsa
             </button>
+            <button type="button" className="btn-light" onClick={() => { pilihSemuaBerperingatan(); }}>
+              Pilih Semua Pesanan Berperingatan
+            </button>
+            <button
+              type="button"
+              className="btn-light"
+              onClick={() => { hapusPesananMassal(pesananTerpilih, 'terpilih'); }}
+            >
+              Hapus Pesanan Terpilih ({pesananTerpilih.length})
+            </button>
+            <button
+              type="button"
+              className="btn-light"
+              onClick={() => {
+                hapusPesananMassal(
+                  orders.filter((order) => { return order.peringatan; }).map((order) => { return order.id_order; }),
+                  'berperingatan'
+                );
+              }}
+            >
+              Hapus Semua Pesanan Berperingatan
+            </button>
           </div>
+          <p className="order-meta">
+            Centang pesanan spam pada kartu pesanannya, atau pilih semua pesanan berperingatan, lalu hapus sekaligus.
+            Penghapusan bersifat permanen, jadi unduh CSV pesanan di tab Data lebih dulu bila catatannya masih diperlukan.
+          </p>
           {orders.length === 0 ? <p>Belum ada pesanan yang masuk.</p> : null}
           {orders.map((order) => {
             const profil = profilMap[order.user_id];
@@ -669,7 +738,14 @@ export default function Admin() {
             return (
               <article key={order.id_order} className="order-card">
                 <div className="order-head">
-                  <strong>Pesanan nomor {order.id_order}</strong>
+                  <label className="field-inline">
+                    <input
+                      type="checkbox"
+                      checked={pesananTerpilih.includes(order.id_order)}
+                      onChange={() => { togglePilihPesanan(order.id_order); }}
+                    />
+                    <strong>Pesanan nomor {order.id_order}</strong>
+                  </label>
                   <span className="price">{rp(order.total)}</span>
                 </div>
                 {order.peringatan ? <p className="warning-box">Peringatan. {order.peringatan}</p> : null}
