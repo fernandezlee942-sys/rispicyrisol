@@ -203,6 +203,10 @@ export default function Account() {
             <div>
               <strong>Pesanan tanggal {formatTanggal(order.tanggal_order)}</strong>
               <p>{order.bukti_bayar ? 'Bukti pembayaran sudah diunggah.' : 'Bukti pembayaran belum diunggah.'}</p>
+              {order.peringatan ? <p className="warning-box">Peringatan. {order.peringatan}</p> : null}
+              {order.batas_bayar_at && order.status_order === 'menunggu_konfirmasi' && !order.bukti_bayar ? (
+                <p>Selesaikan pembayaran sebelum {formatTanggal(order.batas_bayar_at)}. Pesanan yang melewati batas waktu akan dikembalikan.</p>
+              ) : null}
             </div>
             <span>{STATUS_LABEL[order.status_order] || order.status_order}</span>
             <span>{rp(order.total)}</span>

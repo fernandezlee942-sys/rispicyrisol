@@ -148,6 +148,14 @@ export default function Pembayaran({ orderId }) {
       <p>Tanggal pesanan adalah {formatTanggal(order.tanggal_order)}.</p>
       <p>Status pesanan saat ini adalah {STATUS_LABEL[order.status_order] || order.status_order}.</p>
       <p className="price">Total yang perlu dibayar adalah {rp(order.total)}.</p>
+      {order.peringatan ? <p className="warning-box">Peringatan. {order.peringatan}</p> : null}
+      {order.batas_bayar_at && order.status_order === 'menunggu_konfirmasi' && !order.bukti_bayar ? (
+        <p className="info-box">
+          Selesaikan pembayaran sebelum {formatTanggal(order.batas_bayar_at)} pukul{' '}
+          {new Date(order.batas_bayar_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}.
+          Pesanan yang melewati batas waktu akan dikembalikan dan stoknya dikembalikan.
+        </p>
+      ) : null}
 
       {qrisUrl ? (
         <section className="qris-box">

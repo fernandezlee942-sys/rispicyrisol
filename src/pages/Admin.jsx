@@ -295,6 +295,28 @@ export default function Admin() {
     loadAll();
   }
 
+  /* Fungsi ini menghapus peringatan pada satu pesanan setelah admin memeriksanya. */
+  async function hapusPeringatan(orderId) {
+    const hasil = await supabase.from('orders').update({ peringatan: '' }).eq('id_order', orderId);
+    if (hasil.error) {
+      setPesan('Peringatan pesanan belum dapat dihapus. Silakan coba lagi.');
+      return;
+    }
+    setPesan('Peringatan pada pesanan nomor ' + orderId + ' sudah dihapus.');
+    loadAll();
+  }
+
+  /* Fungsi ini meminta database mengembalikan pesanan yang melewati batas bayar tanpa bukti. */
+  async function periksaKedaluwarsa() {
+    const hasil = await supabase.rpc('kedaluwarsa_pesanan');
+    if (hasil.error) {
+      setPesan('Pemeriksaan pesanan kedaluwarsa belum dapat dijalankan. Pastikan file sql 07 sudah dijalankan.');
+      return;
+    }
+    setPesan('Pemeriksaan selesai. Sebanyak ' + hasil.data + ' pesanan dikembalikan karena melewati batas waktu pembayaran.');
+    loadAll();
+  }
+
   /* Fungsi ini mengunduh teks sebagai berkas CSV di peramban admin. */
   function unduhTeksCsv(namaBerkas, teks) {
     const blob = new Blob([teks], { type: 'text/csv;charset=utf-8' });
@@ -349,7 +371,7 @@ export default function Admin() {
   /* Nama dan email pelanggan diambil dari peta profil yang sudah dimuat. */
   function unduhPesananCsv() {
     const teks = buatCsv(
-      ['id_order', 'tanggal_order', 'nama_pelanggan', 'email_pelanggan', 'total', 'ongkir', 'status_order', 'alamat_kirim', 'catatan'],
+      ['id_order', 'tanggal_order', 'nama_pelanggan', 'email_pelanggan', 'no_hp_pelanggan', 'total', 'ongkir', 'status_order', 'bukti_bayar', 'alamat_kirim', 'catatan'],
       orders.map((order) => {
         const profil = profilMap[order.user_id];
         return [
@@ -357,9 +379,11 @@ export default function Admin() {
           order.tanggal_order,
           profil ? profil.nama_lengkap : '',
           profil ? profil.email : '',
+          profil ? profil.no_hp : '',
           order.total,
           order.ongkir,
           order.status_order,
+          order.bukti_bayar ? 'Sudah diunggah' : 'Belum diunggah',
           order.alamat_kirim || '',
           order.catatan || '',
         ];
@@ -620,6 +644,11 @@ export default function Admin() {
       {tab === 'pesanan' ? (
         <section>
           <h2>Daftar Semua Pesanan</h2>
+          <div className="card-actions">
+            <button type="button" className="btn-light" onClick={() => { periksaKedaluwarsa(); }}>
+              Periksa Pesanan Kedaluwarsa
+            </button>
+          </div>
           {orders.length === 0 ? <p>Belum ada pesanan yang masuk.</p> : null}
           {orders.map((order) => {
             const profil = profilMap[order.user_id];
@@ -643,6 +672,10 @@ export default function Admin() {
                   <strong>Pesanan nomor {order.id_order}</strong>
                   <span className="price">{rp(order.total)}</span>
                 </div>
+                {order.peringatan ? <p className="warning-box">Peringatan. {order.peringatan}</p> : null}
+                {order.batas_bayar_at && order.status_order === 'menunggu_konfirmasi' && !order.bukti_bayar ? (
+                  <p className="order-meta">Batas pembayaran adalah {formatTanggal(order.batas_bayar_at)}.</p>
+                ) : null}
                 <p className="order-meta">
                   {formatTanggal(order.tanggal_order)} oleh {profil ? profil.nama_lengkap : 'pelanggan'}
                   {profil ? ' dengan email ' + profil.email : ''}.
@@ -707,6 +740,11 @@ export default function Admin() {
                     <a className="btn-light" href={'#/pembayaran/' + order.id_order}>
                       Lihat Pembayaran
                     </a>
+                    {order.peringatan ? (
+                      <button type="button" className="btn-light" onClick={() => { hapusPeringatan(order.id_order); }}>
+                        Hapus Peringatan
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               </article>
