@@ -105,6 +105,7 @@ export function avatarUrl(idUser, versi) {
 /* Peta label status mengubah nilai mentah database menjadi tulisan yang mudah dibaca. */
 export const STATUS_LABEL = {
   menunggu_konfirmasi: 'Menunggu Konfirmasi',
+  pembayaran_tidak_terkonfirmasi: 'Pembayaran Tidak Terkonfirmasi',
   diproses: 'Diproses',
   dikirim: 'Dikirim',
   selesai: 'Selesai',
@@ -121,4 +122,41 @@ export function formatTanggal(iso) {
   }
   const tanggal = new Date(iso);
   return tanggal.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/* Fungsi ini menerjemahkan pesan kesalahan Supabase Auth menjadi bahasa Indonesia yang jelas. */
+/* Pesan asli dari server tetap ditampilkan di akhir kalimat agar penyebabnya tidak disembunyikan. */
+export function pesanErrorAuth(error, konteks) {
+  const mentah = error && error.message ? String(error.message) : '';
+  const kecil = mentah.toLowerCase();
+  const kode = error && error.code ? String(error.code) : '';
+
+  if (kecil.includes('password') && (kecil.includes('at least') || kecil.includes('too short') || kode === 'weak_password')) {
+    return 'Kata sandi terlalu pendek. Kata sandi harus terdiri dari minimal 6 karakter.';
+  }
+  if (kecil.includes('captcha')) {
+    return 'Captcha belum benar. Silakan selesaikan captcha lalu coba lagi.';
+  }
+  if (kecil.includes('already registered') || kecil.includes('already exists') || kode === 'user_already_exists') {
+    return 'Email ini sudah terdaftar. Silakan masuk dengan email tersebut.';
+  }
+  if (kecil.includes('invalid login credentials') || kode === 'invalid_credentials') {
+    return 'Email atau kata sandi salah. Silakan periksa kembali email dan kata sandi kamu.';
+  }
+  if (kecil.includes('email not confirmed') || kode === 'email_not_confirmed') {
+    return 'Email kamu belum dikonfirmasi. Silakan buka tautan konfirmasi di kotak masuk email kamu.';
+  }
+  if (kecil.includes('rate limit') || kecil.includes('too many') || (error && error.status === 429)) {
+    return 'Terlalu banyak percobaan dalam waktu singkat. Silakan tunggu beberapa menit lalu coba lagi.';
+  }
+  if (kecil.includes('invalid email') || kecil.includes('unable to validate email')) {
+    return 'Alamat email tidak sah. Silakan periksa penulisan email kamu.';
+  }
+  if (kecil.includes('signups not allowed') || kode === 'signup_disabled') {
+    return 'Pendaftaran sedang ditutup oleh admin toko. Silakan hubungi admin toko.';
+  }
+  if (mentah) {
+    return konteks + ' belum berhasil. Penyebab dari server adalah sebagai berikut. ' + mentah;
+  }
+  return konteks + ' belum berhasil. Silakan periksa data kamu lalu coba lagi.';
 }

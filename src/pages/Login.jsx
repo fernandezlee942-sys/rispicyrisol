@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../supabase';
 import Turnstile, { TURNSTILE_SITE_KEY } from '../components/Turnstile';
+import { pesanErrorAuth } from '../logic/utils';
 
 /* Halaman ini menampilkan formulir masuk. */
 /* Pemeriksaan email dan kata sandi dilakukan oleh Supabase Auth. */
@@ -9,6 +10,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [pesan, setPesan] = useState('');
   const [sedangProses, setSedangProses] = useState(false);
 
@@ -32,7 +34,9 @@ export default function Login() {
     });
     setSedangProses(false);
     if (hasil.error) {
-      setPesan('Email atau kata sandi salah, atau captcha belum benar. Silakan periksa kembali.');
+      setPesan(pesanErrorAuth(hasil.error, 'Proses masuk'));
+      setCaptchaToken('');
+      setCaptchaReset(captchaReset + 1);
       return;
     }
     window.location.hash = '#/akun';
@@ -67,7 +71,7 @@ export default function Login() {
             placeholder="Tulis kata sandi kamu di sini."
           />
         </label>
-        <Turnstile onToken={setCaptchaToken} />
+        <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
         <button type="submit" className="btn-main" disabled={sedangProses}>
           {sedangProses ? 'Sedang memeriksa akun kamu.' : 'Masuk'}
         </button>

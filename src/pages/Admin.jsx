@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { rp, publicUrl, STATUS_LABEL, STATUS_OPTIONS, formatTanggal } from '../logic/utils';
+import { buatCsv, parseCsv, barisKeObjek, angkaCsv, cariKategori } from '../logic/csv';
 import { useAuth } from '../logic/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -26,6 +27,7 @@ export default function Admin() {
 
   const [qrisUrl, setQrisUrl] = useState('');
   const [profilMap, setProfilMap] = useState({});
+  const [buktiMap, setBuktiMap] = useState({});
 
   useEffect(() => {
     if (isAdmin) {
@@ -48,7 +50,9 @@ export default function Admin() {
     }
     const hasilOrder = await supabase.from('orders').select('*').order('tanggal_order', { ascending: false });
     if (!hasilOrder.error) {
-      setOrders(hasilOrder.data || []);
+      const daftarOrder = hasilOrder.data || [];
+      setOrders(daftarOrder);
+      await muatBuktiBayar(daftarOrder);
     }
     const hasilProfil = await supabase.from('profiles').select('id, email, nama_lengkap');
     if (!hasilProfil.error) {
@@ -65,6 +69,33 @@ export default function Admin() {
       setQrisUrl('');
     }
     setLoading(false);
+  }
+
+  /* Fungsi ini membuat alamat bertanda tangan untuk semua bukti pembayaran yang sudah diunggah. */
+  /* Bucket bukti pembayaran tidak publik, jadi gambar hanya dapat dibuka melalui alamat bertanda tangan ini. */
+  /* Alamat bertanda tangan berlaku selama satu jam sejak halaman panel admin dimuat. */
+  async function muatBuktiBayar(daftarOrder) {
+    const daftarPath = daftarOrder
+      .filter((order) => {
+        return Boolean(order.bukti_bayar);
+      })
+      .map((order) => {
+        return order.bukti_bayar;
+      });
+    if (daftarPath.length === 0) {
+      setBuktiMap({});
+      return;
+    }
+    const hasil = await supabase.storage.from('bukti-bayar').createSignedUrls(daftarPath, 3600);
+    const peta = {};
+    if (!hasil.error && hasil.data) {
+      hasil.data.forEach((item) => {
+        if (item.path && item.signedUrl) {
+          peta[item.path] = item.signedUrl;
+        }
+      });
+    }
+    setBuktiMap(peta);
   }
 
   if (authLoading) {
@@ -140,6 +171,35 @@ export default function Admin() {
     loadAll();
   }
 
+  /* Fungsi ini menghapus satu produk setelah admin memberi persetujuan. */
+  /* Foto produk di bucket produk ikut dihapus setelah data produk terhapus. */
+  /* Foto tidak dihapus bila data produk gagal dihapus. */
+  async function hapusProduk(product) {
+    const setuju = window.confirm('Produk ' + product.nama + ' akan dihapus dari daftar produk. Tindakan ini tidak dapat dibatalkan. Lanjutkan penghapusan?');
+    if (!setuju) {
+      return;
+    }
+    const hasil = await supabase.from('products').delete().eq('id_product', product.id_product);
+    if (hasil.error) {
+      if (hasil.error.code === '23503') {
+        setPesan('Produk ' + product.nama + ' belum dapat dihapus karena produk ini tercatat di pesanan yang sudah ada. Kamu dapat menonaktifkan produk ini agar tidak tampil lagi di halaman pembeli.');
+        return;
+      }
+      setPesan('Produk belum dapat dihapus. Silakan coba lagi.');
+      return;
+    }
+    if (product.gambar) {
+      await supabase.storage.from('produk').remove([product.gambar]);
+    }
+    if (editProdukId === product.id_product) {
+      setEditProdukId(null);
+      setFormProduk({ nama: '', deskripsi: '', harga: '', stok: '', category_id: '', aktif: true });
+      setFotoProduk(null);
+    }
+    setPesan('Produk ' + product.nama + ' sudah dihapus.');
+    loadAll();
+  }
+
   /* Fungsi ini mengisi formulir produk dengan data produk yang dipilih. */
   function editProduk(product) {
     setEditProdukId(product.id_product);
@@ -196,6 +256,31 @@ export default function Admin() {
     setTab('kategori');
   }
 
+  /* Fungsi ini menghapus satu kategori setelah admin memberi persetujuan. */
+  /* Gambar kategori di bucket placeholder ikut dihapus bila ada. */
+  /* Produk yang memakai kategori ini tidak ikut terhapus. Kategori pada produk itu menjadi kosong. */
+  async function hapusKategori(kategori) {
+    const setuju = window.confirm('Kategori ' + kategori.nama_kategori + ' akan dihapus. Produk yang memakai kategori ini tidak ikut terhapus, tetapi kategorinya menjadi kosong. Lanjutkan penghapusan?');
+    if (!setuju) {
+      return;
+    }
+    const hasil = await supabase.from('categories').delete().eq('id_kategori', kategori.id_kategori);
+    if (hasil.error) {
+      setPesan('Kategori belum dapat dihapus. Silakan coba lagi.');
+      return;
+    }
+    if (kategori.gambar_default) {
+      await supabase.storage.from('placeholder').remove([kategori.gambar_default]);
+    }
+    if (editKategoriId === kategori.id_kategori) {
+      setEditKategoriId(null);
+      setFormKategori({ nama_kategori: '', deskripsi: '' });
+      setFotoKategori(null);
+    }
+    setPesan('Kategori ' + kategori.nama_kategori + ' sudah dihapus. Produk yang memakai kategori ini sekarang tidak memiliki kategori.');
+    loadAll();
+  }
+
   /* Fungsi ini mengubah status satu pesanan. */
   async function ubahStatus(orderId, statusBaru) {
     const hasil = await supabase.from('orders').update({ status_order: statusBaru }).eq('id_order', orderId);
@@ -204,6 +289,192 @@ export default function Admin() {
       return;
     }
     setPesan('Status pesanan nomor ' + orderId + ' sudah diubah.');
+    loadAll();
+  }
+
+  /* Fungsi ini mengunduh teks sebagai berkas CSV di peramban admin. */
+  function unduhTeksCsv(namaBerkas, teks) {
+    const blob = new Blob([teks], { type: 'text/csv;charset=utf-8' });
+    const alamat = URL.createObjectURL(blob);
+    const tautan = document.createElement('a');
+    tautan.href = alamat;
+    tautan.download = namaBerkas;
+    document.body.appendChild(tautan);
+    tautan.click();
+    document.body.removeChild(tautan);
+    URL.revokeObjectURL(alamat);
+  }
+
+  /* Fungsi ini membuat berkas CSV dari semua kategori yang sudah dimuat. */
+  function unduhKategoriCsv() {
+    const teks = buatCsv(
+      ['id_kategori', 'nama_kategori', 'deskripsi', 'gambar_default'],
+      categories.map((kategori) => {
+        return [kategori.id_kategori, kategori.nama_kategori, kategori.deskripsi || '', kategori.gambar_default || ''];
+      })
+    );
+    unduhTeksCsv('rispicy-kategori.csv', teks);
+    setPesan('Berkas CSV kategori sudah diunduh.');
+  }
+
+  /* Fungsi ini membuat berkas CSV dari semua produk yang sudah dimuat. */
+  /* Nama kategori produk ditulis sebagai teks agar berkas mudah dibaca dan dapat diimpor kembali. */
+  function unduhProdukCsv() {
+    const teks = buatCsv(
+      ['id_product', 'nama_produk', 'harga', 'stok', 'deskripsi', 'nama_kategori', 'aktif', 'gambar'],
+      products.map((product) => {
+        const kategori = categories.find((item) => {
+          return item.id_kategori === product.category_id;
+        });
+        return [
+          product.id_product,
+          product.nama,
+          product.harga,
+          product.stok,
+          product.deskripsi || '',
+          kategori ? kategori.nama_kategori : '',
+          product.aktif ? 'ya' : 'tidak',
+          product.gambar || '',
+        ];
+      })
+    );
+    unduhTeksCsv('rispicy-produk.csv', teks);
+    setPesan('Berkas CSV produk sudah diunduh.');
+  }
+
+  /* Fungsi ini membuat berkas CSV dari semua pesanan yang sudah dimuat. */
+  /* Nama dan email pelanggan diambil dari peta profil yang sudah dimuat. */
+  function unduhPesananCsv() {
+    const teks = buatCsv(
+      ['id_order', 'tanggal_order', 'nama_pelanggan', 'email_pelanggan', 'total', 'ongkir', 'status_order', 'alamat_kirim', 'catatan'],
+      orders.map((order) => {
+        const profil = profilMap[order.user_id];
+        return [
+          order.id_order,
+          order.tanggal_order,
+          profil ? profil.nama_lengkap : '',
+          profil ? profil.email : '',
+          order.total,
+          order.ongkir,
+          order.status_order,
+          order.alamat_kirim || '',
+          order.catatan || '',
+        ];
+      })
+    );
+    unduhTeksCsv('rispicy-pesanan.csv', teks);
+    setPesan('Berkas CSV pesanan sudah diunduh.');
+  }
+
+  /* Fungsi ini membaca berkas CSV kategori yang dipilih admin. */
+  /* Setiap baris yang sah ditambahkan sebagai kategori baru. */
+  /* Baris dengan nama kategori kosong dilewati dan dihitung. */
+  async function imporKategoriCsv(e) {
+    const berkas = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    e.target.value = '';
+    if (!berkas) {
+      return;
+    }
+    const teks = await berkas.text();
+    const hasil = barisKeObjek(parseCsv(teks));
+    if (!hasil.judul.includes('nama_kategori')) {
+      setPesan('Berkas kategori tidak dapat dibaca. Kolom nama_kategori tidak ditemukan pada baris pertama berkas. Periksa kembali berkas kamu.');
+      return;
+    }
+    let ditambahkan = 0;
+    let dilewati = 0;
+    for (const baris of hasil.data) {
+      const nama = String(baris.nama_kategori || '').trim();
+      if (!nama) {
+        dilewati++;
+        continue;
+      }
+      const simpan = await supabase.from('categories').insert({ nama_kategori: nama, deskripsi: String(baris.deskripsi || '').trim() });
+      if (simpan.error) {
+        dilewati++;
+      } else {
+        ditambahkan++;
+      }
+    }
+    setPesan('Impor kategori selesai. ' + ditambahkan + ' kategori baru berhasil ditambahkan. ' + dilewati + ' baris dilewati karena nama kategori kosong atau data tidak dapat disimpan.');
+    loadAll();
+  }
+
+  /* Fungsi ini membaca berkas CSV produk yang dipilih admin. */
+  /* Kategori produk dicari berdasarkan nama pada daftar kategori yang sudah dimuat. */
+  /* Baris dengan nama kategori yang tidak ditemukan dilewati dan dihitung. */
+  /* Baris dengan harga atau stok yang bukan angka sah juga dilewati dan dihitung. */
+  async function imporProdukCsv(e) {
+    const berkas = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    e.target.value = '';
+    if (!berkas) {
+      return;
+    }
+    const teks = await berkas.text();
+    const hasil = barisKeObjek(parseCsv(teks));
+    const kolomWajib = ['nama_produk', 'harga', 'stok'];
+    const adaKolomKurang = kolomWajib.some((kolom) => {
+      return !hasil.judul.includes(kolom);
+    });
+    if (adaKolomKurang) {
+      setPesan('Berkas produk tidak dapat dibaca. Baris pertama berkas wajib memiliki kolom nama_produk, harga, dan stok. Periksa kembali berkas kamu.');
+      return;
+    }
+    let ditambahkan = 0;
+    let dilewatiNama = 0;
+    let dilewatiAngka = 0;
+    let dilewatiKategori = 0;
+    let dilewatiSimpan = 0;
+    for (const baris of hasil.data) {
+      const nama = String(baris.nama_produk || '').trim();
+      if (!nama) {
+        dilewatiNama++;
+        continue;
+      }
+      const harga = angkaCsv(baris.harga);
+      const stok = angkaCsv(baris.stok);
+      if (harga === null || stok === null) {
+        dilewatiAngka++;
+        continue;
+      }
+      const hasilKategori = cariKategori(categories, baris.nama_kategori);
+      if (!hasilKategori.ketemu) {
+        dilewatiKategori++;
+        continue;
+      }
+      const simpan = await supabase.from('products').insert({
+        nama: nama,
+        deskripsi: String(baris.deskripsi || '').trim(),
+        harga: harga,
+        stok: stok,
+        aktif: true,
+        category_id: hasilKategori.id,
+      });
+      if (simpan.error) {
+        dilewatiSimpan++;
+      } else {
+        ditambahkan++;
+      }
+    }
+    const totalDilewati = dilewatiNama + dilewatiAngka + dilewatiKategori + dilewatiSimpan;
+    let pesanHasil = 'Impor produk selesai. ' + ditambahkan + ' produk baru berhasil ditambahkan. ' + totalDilewati + ' baris dilewati.';
+    const rincian = [];
+    if (dilewatiNama > 0) {
+      rincian.push(dilewatiNama + ' baris nama produknya kosong');
+    }
+    if (dilewatiAngka > 0) {
+      rincian.push(dilewatiAngka + ' baris harga atau stoknya bukan angka yang sah');
+    }
+    if (dilewatiKategori > 0) {
+      rincian.push(dilewatiKategori + ' baris nama kategorinya tidak ditemukan');
+    }
+    if (dilewatiSimpan > 0) {
+      rincian.push(dilewatiSimpan + ' baris tidak dapat disimpan');
+    }
+    if (rincian.length > 0) {
+      pesanHasil = pesanHasil + ' Rinciannya adalah ' + rincian.join(', lalu ') + '.';
+    }
+    setPesan(pesanHasil);
     loadAll();
   }
 
@@ -223,6 +494,9 @@ export default function Admin() {
         </button>
         <button type="button" className={tab === 'pembayaran' ? 'chip chip-active' : 'chip'} onClick={() => { setTab('pembayaran'); }}>
           Pembayaran
+        </button>
+        <button type="button" className={tab === 'data' ? 'chip chip-active' : 'chip'} onClick={() => { setTab('data'); }}>
+          Data
         </button>
       </div>
 
@@ -289,6 +563,9 @@ export default function Admin() {
                 <button type="button" className="btn-light" onClick={() => { toggleProduk(product); }}>
                   {product.aktif ? 'Nonaktifkan' : 'Aktifkan'}
                 </button>
+                <button type="button" className="btn-light" onClick={() => { hapusProduk(product); }}>
+                  Hapus
+                </button>
               </div>
             );
           })}
@@ -328,6 +605,9 @@ export default function Admin() {
                 <button type="button" className="btn-light" onClick={() => { editKategori(kategori); }}>
                   Ubah
                 </button>
+                <button type="button" className="btn-light" onClick={() => { hapusKategori(kategori); }}>
+                  Hapus
+                </button>
               </div>
             );
           })}
@@ -352,6 +632,25 @@ export default function Admin() {
                   </p>
                 </div>
                 <span>{rp(order.total)}</span>
+                {order.bukti_bayar ? (
+                  <span>
+                    {buktiMap[order.bukti_bayar] ? (
+                      <a href={buktiMap[order.bukti_bayar]} target="_blank" rel="noreferrer">
+                        <img src={buktiMap[order.bukti_bayar]} alt="Gambar bukti pembayaran pesanan ini" className="bukti-thumb" />
+                      </a>
+                    ) : null}
+                    <p>Bukti bayar diunggah pada {formatTanggal(order.bukti_diunggah_at)}.</p>
+                    {buktiMap[order.bukti_bayar] ? (
+                      <a className="btn-light" href={buktiMap[order.bukti_bayar]} target="_blank" rel="noreferrer">
+                        Lihat bukti bayar
+                      </a>
+                    ) : (
+                      <p>Bukti bayar sudah diunggah. Gambar bukti bayar belum dapat dibuka saat ini.</p>
+                    )}
+                  </span>
+                ) : (
+                  <span>Belum ada bukti bayar.</span>
+                )}
                 <select
                   value={order.status_order}
                   onChange={(e) => {
@@ -401,6 +700,40 @@ export default function Admin() {
           ) : (
             <p className="info-box">QRIS belum diatur oleh pemilik proyek. Halaman pembayaran pembeli akan menampilkan pesan bahwa QRIS belum tersedia.</p>
           )}
+        </section>
+      ) : null}
+
+      {tab === 'data' ? (
+        <section>
+          <h2>Unduh dan Impor Data</h2>
+          <h3>Unduh Data sebagai Berkas CSV</h3>
+          <p>Data yang sudah dimuat di panel ini dapat diunduh sebagai berkas CSV untuk disimpan atau dibuka di aplikasi lembar kerja.</p>
+          <button type="button" className="btn-light" onClick={() => { unduhKategoriCsv(); }}>
+            Unduh Kategori CSV
+          </button>{' '}
+          <button type="button" className="btn-light" onClick={() => { unduhProdukCsv(); }}>
+            Unduh Produk CSV
+          </button>{' '}
+          <button type="button" className="btn-light" onClick={() => { unduhPesananCsv(); }}>
+            Unduh Pesanan CSV
+          </button>
+
+          <h3>Impor Kategori dari Berkas CSV</h3>
+          <p>Judul kolom yang diharapkan pada baris pertama berkas adalah: nama_kategori, deskripsi</p>
+          <label className="field">
+            Pilih berkas CSV kategori
+            <input type="file" accept=".csv,text/csv" onChange={imporKategoriCsv} />
+          </label>
+
+          <h3>Impor Produk dari Berkas CSV</h3>
+          <p>Judul kolom yang diharapkan pada baris pertama berkas adalah: nama_produk, harga, stok, deskripsi, nama_kategori</p>
+          <p>Kolom nama_kategori diisi dengan nama kategori yang sudah ada di toko ini. Baris yang nama kategorinya tidak ditemukan akan dilewati.</p>
+          <label className="field">
+            Pilih berkas CSV produk
+            <input type="file" accept=".csv,text/csv" onChange={imporProdukCsv} />
+          </label>
+
+          <p>Impor hanya menambahkan data baru. Data yang sudah ada tidak diubah oleh impor.</p>
         </section>
       ) : null}
     </main>

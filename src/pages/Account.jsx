@@ -201,8 +201,8 @@ export default function Account() {
         return (
           <div key={order.id_order} className="cart-row">
             <div>
-              <strong>Pesanan nomor {order.id_order}</strong>
-              <p>{formatTanggal(order.tanggal_order)}</p>
+              <strong>Pesanan tanggal {formatTanggal(order.tanggal_order)}</strong>
+              <p>{order.bukti_bayar ? 'Bukti pembayaran sudah diunggah.' : 'Bukti pembayaran belum diunggah.'}</p>
             </div>
             <span>{STATUS_LABEL[order.status_order] || order.status_order}</span>
             <span>{rp(order.total)}</span>

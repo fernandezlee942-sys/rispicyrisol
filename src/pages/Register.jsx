@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../supabase';
 import Turnstile, { TURNSTILE_SITE_KEY } from '../components/Turnstile';
+import { pesanErrorAuth } from '../logic/utils';
 
 /* Halaman ini menampilkan formulir pendaftaran pelanggan baru. */
 /* Akun dibuat oleh Supabase Auth. Baris profil dibuat otomatis oleh trigger di database. */
@@ -12,6 +13,7 @@ export default function Register() {
   const [noHp, setNoHp] = useState('');
   const [alamat, setAlamat] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [pesan, setPesan] = useState('');
   const [berhasil, setBerhasil] = useState(false);
   const [sedangProses, setSedangProses] = useState(false);
@@ -21,6 +23,10 @@ export default function Register() {
   /* Trigger database menyalin data itu ke tabel profiles. */
   async function handleSubmit(e) {
     e.preventDefault();
+    if (password.length < 6) {
+      setPesan('Kata sandi terlalu pendek. Kata sandi harus terdiri dari minimal 6 karakter.');
+      return;
+    }
     if (TURNSTILE_SITE_KEY && !captchaToken) {
       setPesan('Silakan selesaikan captcha terlebih dahulu sebelum mendaftar.');
       return;
@@ -44,14 +50,9 @@ export default function Register() {
     });
     setSedangProses(false);
     if (hasil.error) {
-      let teks = 'Pendaftaran belum berhasil. Silakan periksa data kamu lalu coba lagi.';
-      if (hasil.error.message && hasil.error.message.toLowerCase().includes('captcha')) {
-        teks = 'Captcha belum benar. Silakan selesaikan captcha lalu coba lagi.';
-      }
-      if (hasil.error.message && hasil.error.message.toLowerCase().includes('already')) {
-        teks = 'Email ini sudah terdaftar. Silakan masuk dengan email tersebut.';
-      }
-      setPesan(teks);
+      setPesan(pesanErrorAuth(hasil.error, 'Pendaftaran'));
+      setCaptchaToken('');
+      setCaptchaReset(captchaReset + 1);
       return;
     }
     setBerhasil(true);
@@ -135,7 +136,7 @@ export default function Register() {
             placeholder="Tulis alamat lengkap kamu di sini."
           />
         </label>
-        <Turnstile onToken={setCaptchaToken} />
+        <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
         <button type="submit" className="btn-main" disabled={sedangProses}>
           {sedangProses ? 'Sedang membuat akun kamu.' : 'Daftar'}
         </button>

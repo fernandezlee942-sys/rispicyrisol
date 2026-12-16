@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 /* Kunci rahasia Turnstile tidak pernah ada di frontend. Kunci itu diatur di Supabase Dashboard. */
 export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
 
-export default function Turnstile({ onToken }) {
+export default function Turnstile({ onToken, resetKey }) {
   const kotakRef = useRef(null);
   const widgetRef = useRef(null);
   const tokenRef = useRef(onToken);
@@ -47,6 +47,15 @@ export default function Turnstile({ onToken }) {
     skrip.onload = gambarWidget;
     document.head.appendChild(skrip);
   }, []);
+
+  /* Efek ini mengulang captcha setelah token sebelumnya terpakai oleh percobaan yang gagal. */
+  /* Token captcha hanya berlaku satu kali, jadi widget harus digambar ulang untuk percobaan berikutnya. */
+  useEffect(() => {
+    if (resetKey && window.turnstile && widgetRef.current !== null) {
+      window.turnstile.reset(widgetRef.current);
+      tokenRef.current('');
+    }
+  }, [resetKey]);
 
   if (!TURNSTILE_SITE_KEY) {
     return (

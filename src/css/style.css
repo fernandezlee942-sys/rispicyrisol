@@ -255,6 +255,16 @@ body {
   border-radius: 12px;
 }
 
+/* Gambar kecil bukti pembayaran pada daftar pesanan panel admin. */
+.bukti-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+  margin-bottom: 6px;
+}
+
 .site-footer {
   background: #5b3a1e;
   color: #fff8ef;
