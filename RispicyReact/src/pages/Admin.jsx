@@ -1,0 +1,408 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../supabase';
+import { rp, publicUrl, STATUS_LABEL, STATUS_OPTIONS, formatTanggal } from '../logic/utils';
+import { useAuth } from '../logic/AuthContext';
+import LoadingSpinner from '../components/LoadingSpinner';
+
+/* Halaman ini adalah panel admin Rispicy. */
+/* Panel ini hanya dapat dibuka oleh pengguna dengan hak akses admin. */
+/* Penjagaan utama dilakukan oleh Row Level Security di database. Tampilan ini hanya mengikuti data profil pengguna. */
+export default function Admin() {
+  const { user, isAdmin, loading: authLoading } = useAuth();
+  const [tab, setTab] = useState('produk');
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [pesan, setPesan] = useState('');
+
+  const [formProduk, setFormProduk] = useState({ nama: '', deskripsi: '', harga: '', stok: '', category_id: '', aktif: true });
+  const [editProdukId, setEditProdukId] = useState(null);
+  const [fotoProduk, setFotoProduk] = useState(null);
+
+  const [formKategori, setFormKategori] = useState({ nama_kategori: '', deskripsi: '' });
+  const [editKategoriId, setEditKategoriId] = useState(null);
+  const [fotoKategori, setFotoKategori] = useState(null);
+
+  const [qrisUrl, setQrisUrl] = useState('');
+  const [profilMap, setProfilMap] = useState({});
+
+  useEffect(() => {
+    if (isAdmin) {
+      loadAll();
+    } else if (!authLoading) {
+      setLoading(false);
+    }
+  }, [isAdmin, authLoading]);
+
+  /* Fungsi ini mengambil semua data yang dibutuhkan panel admin. */
+  async function loadAll() {
+    setLoading(true);
+    const hasilProduk = await supabase.from('products').select('*').order('id_product', { ascending: true });
+    if (!hasilProduk.error) {
+      setProducts(hasilProduk.data || []);
+    }
+    const hasilKategori = await supabase.from('categories').select('*').order('id_kategori', { ascending: true });
+    if (!hasilKategori.error) {
+      setCategories(hasilKategori.data || []);
+    }
+    const hasilOrder = await supabase.from('orders').select('*').order('tanggal_order', { ascending: false });
+    if (!hasilOrder.error) {
+      setOrders(hasilOrder.data || []);
+    }
+    const hasilProfil = await supabase.from('profiles').select('id, email, nama_lengkap');
+    if (!hasilProfil.error) {
+      const peta = {};
+      (hasilProfil.data || []).forEach((profil) => {
+        peta[profil.id] = profil;
+      });
+      setProfilMap(peta);
+    }
+    const hasilAtur = await supabase.from('pengaturan').select('*').eq('kunci', 'qris_gambar').single();
+    if (!hasilAtur.error && hasilAtur.data && hasilAtur.data.nilai) {
+      setQrisUrl(publicUrl('pembayaran', hasilAtur.data.nilai));
+    } else {
+      setQrisUrl('');
+    }
+    setLoading(false);
+  }
+
+  if (authLoading) {
+    return <LoadingSpinner teks="Sedang memeriksa hak akses kamu. Mohon tunggu sebentar." />;
+  }
+
+  if (!user || !isAdmin) {
+    return (
+      <main className="page">
+        <h1>Panel Admin</h1>
+        <p>Halaman ini hanya dapat dibuka oleh admin. Silakan masuk dengan akun admin terlebih dahulu.</p>
+        <a className="btn-main link-btn" href="#/login">
+          Masuk Sekarang
+        </a>
+      </main>
+    );
+  }
+
+  if (loading) {
+    return <LoadingSpinner teks="Sedang memuat data panel admin. Mohon tunggu sebentar." />;
+  }
+
+  /* Fungsi ini menyimpan produk baru atau perubahan produk. */
+  /* Foto produk diunggah setelah produk tersimpan. Nama file foto memakai nomor identitas produk. */
+  async function simpanProduk(e) {
+    e.preventDefault();
+    const payload = {
+      nama: formProduk.nama,
+      deskripsi: formProduk.deskripsi,
+      harga: Number(formProduk.harga || 0),
+      stok: Number(formProduk.stok || 0),
+      aktif: formProduk.aktif,
+      category_id: formProduk.category_id ? Number(formProduk.category_id) : null,
+    };
+    let idProduk = editProdukId;
+    if (editProdukId) {
+      const hasil = await supabase.from('products').update(payload).eq('id_product', editProdukId);
+      if (hasil.error) {
+        setPesan('Perubahan produk belum dapat disimpan. Silakan coba lagi.');
+        return;
+      }
+    } else {
+      const hasil = await supabase.from('products').insert(payload).select().single();
+      if (hasil.error) {
+        setPesan('Produk baru belum dapat disimpan. Silakan coba lagi.');
+        return;
+      }
+      idProduk = hasil.data.id_product;
+    }
+    if (fotoProduk && idProduk) {
+      const pathFoto = idProduk + '.jpg';
+      const hasilUnggah = await supabase.storage.from('produk').upload(pathFoto, fotoProduk, { upsert: true, contentType: fotoProduk.type || 'image/jpeg' });
+      if (!hasilUnggah.error) {
+        await supabase.from('products').update({ gambar: pathFoto }).eq('id_product', idProduk);
+      } else {
+        setPesan('Produk sudah tersimpan. Foto produk belum dapat diunggah.');
+      }
+    }
+    setFormProduk({ nama: '', deskripsi: '', harga: '', stok: '', category_id: '', aktif: true });
+    setEditProdukId(null);
+    setFotoProduk(null);
+    setPesan('Data produk sudah disimpan.');
+    loadAll();
+  }
+
+  /* Fungsi ini mengubah status aktif satu produk. */
+  async function toggleProduk(product) {
+    const hasil = await supabase.from('products').update({ aktif: !product.aktif }).eq('id_product', product.id_product);
+    if (hasil.error) {
+      setPesan('Status produk belum dapat diubah. Silakan coba lagi.');
+      return;
+    }
+    loadAll();
+  }
+
+  /* Fungsi ini mengisi formulir produk dengan data produk yang dipilih. */
+  function editProduk(product) {
+    setEditProdukId(product.id_product);
+    setFormProduk({
+      nama: product.nama,
+      deskripsi: product.deskripsi || '',
+      harga: String(product.harga),
+      stok: String(product.stok),
+      category_id: product.category_id ? String(product.category_id) : '',
+      aktif: product.aktif,
+    });
+    setTab('produk');
+  }
+
+  /* Fungsi ini menyimpan kategori baru atau perubahan kategori. */
+  /* Gambar kategori diunggah ke bucket placeholder setelah kategori tersimpan. */
+  async function simpanKategori(e) {
+    e.preventDefault();
+    let idKategori = editKategoriId;
+    if (editKategoriId) {
+      const hasil = await supabase.from('categories').update({ nama_kategori: formKategori.nama_kategori, deskripsi: formKategori.deskripsi }).eq('id_kategori', editKategoriId);
+      if (hasil.error) {
+        setPesan('Perubahan kategori belum dapat disimpan. Silakan coba lagi.');
+        return;
+      }
+    } else {
+      const hasil = await supabase.from('categories').insert({ nama_kategori: formKategori.nama_kategori, deskripsi: formKategori.deskripsi }).select().single();
+      if (hasil.error) {
+        setPesan('Kategori baru belum dapat disimpan. Silakan coba lagi.');
+        return;
+      }
+      idKategori = hasil.data.id_kategori;
+    }
+    if (fotoKategori && idKategori) {
+      const pathFoto = 'kategori/' + idKategori + '.jpg';
+      const hasilUnggah = await supabase.storage.from('placeholder').upload(pathFoto, fotoKategori, { upsert: true, contentType: fotoKategori.type || 'image/jpeg' });
+      if (!hasilUnggah.error) {
+        await supabase.from('categories').update({ gambar_default: pathFoto }).eq('id_kategori', idKategori);
+      } else {
+        setPesan('Kategori sudah tersimpan. Gambar kategori belum dapat diunggah.');
+      }
+    }
+    setFormKategori({ nama_kategori: '', deskripsi: '' });
+    setEditKategoriId(null);
+    setFotoKategori(null);
+    setPesan('Data kategori sudah disimpan.');
+    loadAll();
+  }
+
+  /* Fungsi ini mengisi formulir kategori dengan data kategori yang dipilih. */
+  function editKategori(kategori) {
+    setEditKategoriId(kategori.id_kategori);
+    setFormKategori({ nama_kategori: kategori.nama_kategori, deskripsi: kategori.deskripsi || '' });
+    setTab('kategori');
+  }
+
+  /* Fungsi ini mengubah status satu pesanan. */
+  async function ubahStatus(orderId, statusBaru) {
+    const hasil = await supabase.from('orders').update({ status_order: statusBaru }).eq('id_order', orderId);
+    if (hasil.error) {
+      setPesan('Status pesanan belum dapat diubah. Silakan coba lagi.');
+      return;
+    }
+    setPesan('Status pesanan nomor ' + orderId + ' sudah diubah.');
+    loadAll();
+  }
+
+  return (
+    <main className="page wide">
+      <h1>Panel Admin Rispicy</h1>
+      {pesan ? <p className="info-box">{pesan}</p> : null}
+      <div className="chips">
+        <button type="button" className={tab === 'produk' ? 'chip chip-active' : 'chip'} onClick={() => { setTab('produk'); }}>
+          Produk
+        </button>
+        <button type="button" className={tab === 'kategori' ? 'chip chip-active' : 'chip'} onClick={() => { setTab('kategori'); }}>
+          Kategori
+        </button>
+        <button type="button" className={tab === 'pesanan' ? 'chip chip-active' : 'chip'} onClick={() => { setTab('pesanan'); }}>
+          Pesanan
+        </button>
+        <button type="button" className={tab === 'pembayaran' ? 'chip chip-active' : 'chip'} onClick={() => { setTab('pembayaran'); }}>
+          Pembayaran
+        </button>
+      </div>
+
+      {tab === 'produk' ? (
+        <section>
+          <h2>{editProdukId ? 'Ubah Produk' : 'Tambah Produk'}</h2>
+          <form onSubmit={simpanProduk} className="form">
+            <label className="field">
+              Nama produk
+              <input required value={formProduk.nama} onChange={(e) => { setFormProduk({ ...formProduk, nama: e.target.value }); }} />
+            </label>
+            <label className="field">
+              Deskripsi produk
+              <textarea value={formProduk.deskripsi} onChange={(e) => { setFormProduk({ ...formProduk, deskripsi: e.target.value }); }} />
+            </label>
+            <label className="field">
+              Harga dalam rupiah
+              <input type="number" min="0" required value={formProduk.harga} onChange={(e) => { setFormProduk({ ...formProduk, harga: e.target.value }); }} />
+            </label>
+            <label className="field">
+              Stok produk
+              <input type="number" min="0" required value={formProduk.stok} onChange={(e) => { setFormProduk({ ...formProduk, stok: e.target.value }); }} />
+            </label>
+            <label className="field">
+              Kategori produk
+              <select value={formProduk.category_id} onChange={(e) => { setFormProduk({ ...formProduk, category_id: e.target.value }); }}>
+                <option value="">Pilih kategori</option>
+                {categories.map((kategori) => {
+                  return (
+                    <option key={kategori.id_kategori} value={kategori.id_kategori}>
+                      {kategori.nama_kategori}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+            <label className="field-inline">
+              <input type="checkbox" checked={formProduk.aktif} onChange={(e) => { setFormProduk({ ...formProduk, aktif: e.target.checked }); }} />
+              Produk ini aktif dan tampil di halaman pembeli.
+            </label>
+            <label className="field">
+              Foto produk bersifat tidak wajib
+              <input type="file" accept="image/*" onChange={(e) => { setFotoProduk(e.target.files && e.target.files[0] ? e.target.files[0] : null); }} />
+            </label>
+            <button type="submit" className="btn-main">
+              Simpan Produk
+            </button>
+          </form>
+
+          <h3>Daftar Semua Produk</h3>
+          {products.map((product) => {
+            return (
+              <div key={product.id_product} className="cart-row">
+                <div>
+                  <strong>{product.nama}</strong>
+                  <p>
+                    {rp(product.harga)} dan stok {product.stok} buah.
+                  </p>
+                </div>
+                <span>{product.aktif ? 'Aktif' : 'Nonaktif'}</span>
+                <button type="button" className="btn-light" onClick={() => { editProduk(product); }}>
+                  Ubah
+                </button>
+                <button type="button" className="btn-light" onClick={() => { toggleProduk(product); }}>
+                  {product.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+                </button>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {tab === 'kategori' ? (
+        <section>
+          <h2>{editKategoriId ? 'Ubah Kategori' : 'Tambah Kategori'}</h2>
+          <form onSubmit={simpanKategori} className="form">
+            <label className="field">
+              Nama kategori
+              <input required value={formKategori.nama_kategori} onChange={(e) => { setFormKategori({ ...formKategori, nama_kategori: e.target.value }); }} />
+            </label>
+            <label className="field">
+              Deskripsi kategori
+              <textarea value={formKategori.deskripsi} onChange={(e) => { setFormKategori({ ...formKategori, deskripsi: e.target.value }); }} />
+            </label>
+            <label className="field">
+              Gambar kategori bersifat tidak wajib
+              <input type="file" accept="image/*" onChange={(e) => { setFotoKategori(e.target.files && e.target.files[0] ? e.target.files[0] : null); }} />
+            </label>
+            <button type="submit" className="btn-main">
+              Simpan Kategori
+            </button>
+          </form>
+
+          <h3>Daftar Semua Kategori</h3>
+          {categories.map((kategori) => {
+            return (
+              <div key={kategori.id_kategori} className="cart-row">
+                <div>
+                  <strong>{kategori.nama_kategori}</strong>
+                  <p>{kategori.deskripsi}</p>
+                </div>
+                <span>{kategori.gambar_default || 'Belum ada gambar'}</span>
+                <button type="button" className="btn-light" onClick={() => { editKategori(kategori); }}>
+                  Ubah
+                </button>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {tab === 'pesanan' ? (
+        <section>
+          <h2>Daftar Semua Pesanan</h2>
+          {orders.length === 0 ? <p>Belum ada pesanan yang masuk.</p> : null}
+          {orders.map((order) => {
+            return (
+              <div key={order.id_order} className="cart-row">
+                <div>
+                  <strong>Pesanan nomor {order.id_order}</strong>
+                  <p>
+                    {formatTanggal(order.tanggal_order)} oleh{' '}
+                    {profilMap[order.user_id]
+                      ? profilMap[order.user_id].nama_lengkap + ' dengan email ' + profilMap[order.user_id].email
+                      : 'pelanggan'}
+                    .
+                  </p>
+                </div>
+                <span>{rp(order.total)}</span>
+                <select
+                  value={order.status_order}
+                  onChange={(e) => {
+                    ubahStatus(order.id_order, e.target.value);
+                  }}
+                >
+                  {STATUS_OPTIONS.map((status) => {
+                    return (
+                      <option key={status} value={status}>
+                        {STATUS_LABEL[status]}
+                      </option>
+                    );
+                  })}
+                </select>
+                <a className="btn-light" href={'#/pembayaran/' + order.id_order}>
+                  Lihat Pembayaran
+                </a>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {tab === 'pembayaran' ? (
+        <section>
+          <h2>QRIS Terkunci untuk Pemilik Proyek</h2>
+          <p>
+            Gambar QRIS tidak dapat diubah dari panel admin ini. Aturan ini disengaja agar tidak ada akun web yang
+            dapat mengganti tujuan pembayaran toko.
+          </p>
+          <p>
+            QRIS hanya dapat diubah oleh pemilik proyek Supabase dengan dua langkah. Langkah pertama adalah membuka
+            Dashboard Supabase, masuk ke menu Storage, membuka bucket pembayaran, lalu mengunggah file dengan nama
+            qris.png. Langkah kedua adalah menjalankan perintah SQL berikut di SQL Editor.
+          </p>
+          <pre className="sql-box">{"UPDATE pengaturan SET nilai = 'qris.png' WHERE kunci = 'qris_gambar';"}</pre>
+          <p>
+            Perintah itu aman dijalankan berulang kali. Jika nama file QRIS yang diunggah berbeda, ganti tulisan
+            qris.png di perintah itu dengan nama file yang dipakai.
+          </p>
+          {qrisUrl ? (
+            <div className="qris-box">
+              <h3>QRIS yang Aktif Saat Ini</h3>
+              <img src={qrisUrl} alt="Gambar QRIS toko yang aktif" className="qris-img" />
+              <p>Gambar di atas hanya ditampilkan untuk diperiksa. Gambar ini tidak dapat diganti dari halaman ini.</p>
+            </div>
+          ) : (
+            <p className="info-box">QRIS belum diatur oleh pemilik proyek. Halaman pembayaran pembeli akan menampilkan pesan bahwa QRIS belum tersedia.</p>
+          )}
+        </section>
+      ) : null}
+    </main>
+  );
+}
