@@ -608,6 +608,8 @@ img {
   .hero h1 {
     font-size: 24px;
   }
+}
+
 /* Input di troli mengikuti warna tema aktif. */
 .cart-row input,
 .cart-row select {
