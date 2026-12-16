@@ -213,6 +213,7 @@ export default function Admin() {
       aktif: product.aktif,
     });
     setTab('produk');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /* Fungsi ini menyimpan kategori baru atau perubahan kategori. */
@@ -255,6 +256,7 @@ export default function Admin() {
     setEditKategoriId(kategori.id_kategori);
     setFormKategori({ nama_kategori: kategori.nama_kategori, deskripsi: kategori.deskripsi || '' });
     setTab('kategori');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /* Fungsi ini menghapus satu kategori setelah admin memberi persetujuan. */
@@ -550,7 +552,7 @@ export default function Admin() {
           <h3>Daftar Semua Produk</h3>
           {products.map((product) => {
             return (
-              <div key={product.id_product} className="cart-row">
+              <div key={product.id_product} className="cart-row admin-row">
                 <div>
                   <strong>{product.nama}</strong>
                   <p>
@@ -597,7 +599,7 @@ export default function Admin() {
           <h3>Daftar Semua Kategori</h3>
           {categories.map((kategori) => {
             return (
-              <div key={kategori.id_kategori} className="cart-row">
+              <div key={kategori.id_kategori} className="cart-row admin-row">
                 <div>
                   <strong>{kategori.nama_kategori}</strong>
                   <p>{kategori.deskripsi}</p>

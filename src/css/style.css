@@ -622,3 +622,24 @@ img {
 a {
   color: var(--accent-dark);
 }
+
+.admin-row {
+display: grid;
+grid-template-columns: minmax(180px, 1fr) 90px 110px 140px 110px;
+align-items: center;
+}
+
+.admin-row .btn-light {
+width: 100%;
+text-align: center;
+}
+
+@media (max-width: 720px) {
+.admin-row {
+grid-template-columns: 1fr 1fr;
+}
+
+.admin-row > div:first-child {
+grid-column: 1 / -1;
+}
+}
