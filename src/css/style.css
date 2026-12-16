@@ -1,5 +1,61 @@
 /* Gaya umum aplikasi Rispicy. */
 /* Warna utama adalah oranye, krem, dan cokelat. */
+/* Variabel warna mode terang dan mode gelap. */
+:root {
+  color-scheme: light;
+  --bg: #fffaf3;
+  --surface: #ffffff;
+  --surface-soft: #fff1de;
+  --hero: #ffe3c2;
+  --header-bg: #fff8ef;
+  --text: #3d2b18;
+  --heading: #5b3a1e;
+  --muted: #7a5a3a;
+  --border: #ffe3c2;
+  --border-strong: #d8b98f;
+  --input-bg: #ffffff;
+  --accent: #e8762c;
+  --accent-dark: #c85a12;
+  --on-accent: #ffffff;
+  --badge-bg: #f3d9c8;
+  --badge-text: #8a3b08;
+  --disabled: #cbb59d;
+  --footer-bg: #5b3a1e;
+  --footer-text: #fff8ef;
+  --chat-border: #f0d9bd;
+  --chat-input-border: #e3cfae;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #17110d;
+  --surface: #241a13;
+  --surface-soft: #2e2117;
+  --hero: #332216;
+  --header-bg: #1d150f;
+  --text: #f7eadc;
+  --heading: #ffe3c2;
+  --muted: #d6bda3;
+  --border: #4a3421;
+  --border-strong: #6b4a2c;
+  --input-bg: #1f1711;
+  --accent: #e8762c;
+  --accent-dark: #ffab66;
+  --on-accent: #ffffff;
+  --badge-bg: #4a2c17;
+  --badge-text: #ffc79a;
+  --disabled: #5a4633;
+  --footer-bg: #100b08;
+  --footer-text: #fff8ef;
+  --chat-border: #4a3421;
+  --chat-input-border: #6b4a2c;
+}
+
+body {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+
 * {
   box-sizing: border-box;
 }
@@ -7,8 +63,8 @@
 body {
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;
-  background: #fffaf3;
-  color: #3d2b18;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .page {
@@ -26,7 +82,7 @@ body {
 }
 
 .hero {
-  background: #ffe3c2;
+  background: var(--hero);
   border-radius: 20px;
   padding: 36px 24px;
   margin-bottom: 28px;
@@ -39,8 +95,8 @@ body {
 
 .hero-button {
   display: inline-block;
-  background: #e8762c;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
   padding: 12px 20px;
   border-radius: 999px;
   text-decoration: none;
@@ -55,9 +111,9 @@ body {
 }
 
 .chip {
-  border: 2px solid #e8762c;
-  background: #ffffff;
-  color: #5b3a1e;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  color: var(--heading);
   border-radius: 999px;
   padding: 8px 16px;
   font-weight: 700;
@@ -65,8 +121,8 @@ body {
 }
 
 .chip-active {
-  background: #e8762c;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .grid {
@@ -76,8 +132,8 @@ body {
 }
 
 .card {
-  background: #ffffff;
-  border: 1px solid #ffe3c2;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 14px;
 }
@@ -87,17 +143,17 @@ body {
   height: 160px;
   object-fit: cover;
   border-radius: 12px;
-  background: #fff1de;
+  background: var(--surface-soft);
 }
 
 .card-desc {
-  color: #7a5a3a;
+  color: var(--muted);
   min-height: 40px;
 }
 
 .price {
   font-weight: 800;
-  color: #c85a12;
+  color: var(--accent-dark);
   font-size: 18px;
 }
 
@@ -106,13 +162,13 @@ body {
 }
 
 .stock {
-  color: #7a5a3a;
+  color: var(--muted);
 }
 
 .badge-habis {
   display: inline-block;
-  background: #f3d9c8;
-  color: #8a3b08;
+  background: var(--badge-bg);
+  color: var(--badge-text);
   padding: 4px 10px;
   border-radius: 999px;
   font-weight: 700;
@@ -127,8 +183,8 @@ body {
 }
 
 .btn-main {
-  background: #e8762c;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
   border: none;
   border-radius: 999px;
   padding: 10px 18px;
@@ -138,14 +194,14 @@ body {
 }
 
 .btn-main:disabled {
-  background: #cbb59d;
+  background: var(--disabled);
   cursor: not-allowed;
 }
 
 .btn-light {
-  background: #ffffff;
-  color: #5b3a1e;
-  border: 2px solid #e8762c;
+  background: var(--surface);
+  color: var(--heading);
+  border: 2px solid var(--accent);
   border-radius: 999px;
   padding: 8px 16px;
   font-weight: 700;
@@ -159,8 +215,8 @@ body {
 }
 
 .info-box {
-  background: #fff1de;
-  border: 1px solid #e8762c;
+  background: var(--surface-soft);
+  border: 1px solid var(--accent);
   border-radius: 12px;
   padding: 12px 16px;
 }
@@ -174,7 +230,7 @@ body {
 .detail-img {
   width: 100%;
   border-radius: 16px;
-  background: #fff1de;
+  background: var(--surface-soft);
 }
 
 .field {
@@ -189,10 +245,11 @@ body {
 .field textarea,
 .field select {
   padding: 10px 12px;
-  border: 1px solid #d8b98f;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   font: inherit;
-  background: #ffffff;
+  background: var(--input-bg);
+  color: var(--text);
 }
 
 .field-inline {
@@ -203,8 +260,8 @@ body {
 }
 
 .form {
-  background: #ffffff;
-  border: 1px solid #ffe3c2;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 20px;
   margin-bottom: 24px;
@@ -216,8 +273,8 @@ body {
   gap: 14px;
   align-items: center;
   justify-content: space-between;
-  background: #ffffff;
-  border: 1px solid #ffe3c2;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px 16px;
   margin-bottom: 10px;
@@ -233,16 +290,16 @@ body {
 }
 
 .summary {
-  background: #ffffff;
-  border: 1px solid #ffe3c2;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 20px;
   margin-top: 20px;
 }
 
 .qris-box {
-  background: #ffffff;
-  border: 1px solid #ffe3c2;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 20px;
   margin: 20px 0;
@@ -266,8 +323,8 @@ body {
 }
 
 .site-footer {
-  background: #5b3a1e;
-  color: #fff8ef;
+  background: var(--footer-bg);
+  color: var(--footer-text);
   padding: 24px 16px;
   text-align: center;
 }
@@ -287,7 +344,7 @@ body {
   height: 110px;
   border-radius: 50%;
   object-fit: cover;
-  background: #ffe3c2;
+  background: var(--hero);
   margin-bottom: 14px;
 }
 
@@ -295,8 +352,8 @@ body {
   width: 110px;
   height: 110px;
   border-radius: 50%;
-  background: #e8762c;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -369,8 +426,8 @@ img {
 
 /* Kartu pesanan panel admin disusun bertumpuk agar rapi di layar sempit dan lebar. */
 .order-card {
-  background: #ffffff;
-  border: 1px solid #ffe3c2;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 16px;
   margin-bottom: 14px;
@@ -386,7 +443,7 @@ img {
 
 .order-meta {
   margin: 6px 0 0;
-  color: #7a5a3a;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -427,11 +484,12 @@ img {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #d8b98f;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   font: inherit;
   font-size: 16px;
-  background: #ffffff;
+  background: var(--input-bg);
+  color: var(--text);
 }
 
 .order-buttons {
@@ -456,7 +514,7 @@ img {
 }
 
 .wa-small.wa-disabled {
-  background: #cbb59d;
+  background: var(--disabled);
 }
 
 /* Tombol WhatsApp melayang berada di atas tombol Tanya AI di kanan bawah. */
@@ -552,6 +610,18 @@ img {
   }
 }
 
+/* Input di troli mengikuti warna tema aktif. */
+.cart-row input,
+.cart-row select {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+a {
+  color: var(--accent-dark);
+}
 
 /* Baris daftar admin memakai kolom tetap agar status dan tombol sejajar di semua baris. */
 /* Lebar tombol dibuat sama supaya tulisan Aktifkan dan Nonaktifkan tidak menggeser tombol lain. */
@@ -576,12 +646,12 @@ img {
   }
 }
 
-
 /* Kotak peringatan untuk pesanan yang ditandai mencurigakan atau dikembalikan. */
+/* Warna memakai variabel tema agar terbaca di mode terang dan gelap. */
 .warning-box {
-  background: #fde8e0;
-  border: 2px solid #c2410c;
-  color: #7c2d12;
+  background: var(--badge-bg);
+  border: 2px solid var(--accent-dark);
+  color: var(--badge-text);
   border-radius: 12px;
   padding: 12px 16px;
   font-weight: 700;

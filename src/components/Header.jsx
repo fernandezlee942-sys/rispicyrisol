@@ -12,6 +12,7 @@ export default function Header({ route }) {
   const [cartCount, setCartCount] = useState(0);
   const [versiFoto, setVersiFoto] = useState(0);
   const [fotoGagal, setFotoGagal] = useState(false);
+  const [tema, setTema] = useState(document.documentElement.dataset.theme || 'light');
 
   /* Fungsi ini menyegarkan tampilan jumlah keranjang. */
   function refresh() {
@@ -40,6 +41,14 @@ export default function Header({ route }) {
       window.removeEventListener('rispicy-avatar-change', refreshFoto);
     };
   }, [route]);
+
+  /* Fungsi ini mengganti mode terang/gelap dan menyimpannya di browser. */
+  function toggleTema() {
+    const temaBaru = tema === 'dark' ? 'light' : 'dark';
+    setTema(temaBaru);
+    document.documentElement.dataset.theme = temaBaru;
+    localStorage.setItem('rispicy-theme', temaBaru);
+  }
 
   /* Fungsi ini mengeluarkan pengguna lewat Supabase Auth dan kembali ke halaman utama. */
   async function handleLogout() {
@@ -73,6 +82,15 @@ export default function Header({ route }) {
           </a>
         ) : null}
         {isAdmin ? <a href="#/admin">Admin</a> : null}
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={toggleTema}
+          aria-pressed={tema === 'dark'}
+          aria-label={tema === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+        >
+          {tema === 'dark' ? '☀️ Terang' : '🌙 Gelap'}
+        </button>
         {user ? (
           <button type="button" className="nav-button" onClick={handleLogout}>
             Keluar

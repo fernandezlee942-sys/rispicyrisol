@@ -5,8 +5,8 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 16px 24px;
-  background: #fff8ef;
-  border-bottom: 2px solid #ffe3c2;
+  background: var(--header-bg);
+  border-bottom: 2px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -15,12 +15,12 @@
 .brand {
   font-size: 28px;
   font-weight: 800;
-  color: #5b3a1e;
+  color: var(--heading);
   text-decoration: none;
 }
 
 .brand-dot {
-  color: #e8762c;
+  color: var(--accent);
 }
 
 .main-nav {
@@ -31,14 +31,14 @@
 }
 
 .main-nav a {
-  color: #5b3a1e;
+  color: var(--heading);
   text-decoration: none;
   font-weight: 600;
 }
 
 .nav-button {
-  background: #e8762c;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
   border: none;
   border-radius: 999px;
   padding: 8px 16px;
@@ -57,15 +57,15 @@
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
-  background: #ffe3c2;
+  background: var(--hero);
 }
 
 .nav-avatar-fallback {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #e8762c;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -94,4 +94,16 @@
     gap: 4px 14px;
     font-size: 15px;
   }
+}
+
+/* Tombol pengalih mode terang/gelap di header. */
+.theme-toggle {
+  background: var(--surface);
+  color: var(--heading);
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font: inherit;
 }
