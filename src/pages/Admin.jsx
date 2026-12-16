@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
-import { rp, publicUrl, STATUS_LABEL, STATUS_OPTIONS, formatTanggal } from '../logic/utils';
+import { rp, publicUrl, STATUS_LABEL, STATUS_OPTIONS, formatTanggal, tautanWa } from '../logic/utils';
+import { IkonWhatsApp } from '../components/WhatsApp';
 import { buatCsv, parseCsv, barisKeObjek, angkaCsv, cariKategori } from '../logic/csv';
 import { useAuth } from '../logic/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -54,7 +55,7 @@ export default function Admin() {
       setOrders(daftarOrder);
       await muatBuktiBayar(daftarOrder);
     }
-    const hasilProfil = await supabase.from('profiles').select('id, email, nama_lengkap');
+    const hasilProfil = await supabase.from('profiles').select('id, email, nama_lengkap, no_hp');
     if (!hasilProfil.error) {
       const peta = {};
       (hasilProfil.data || []).forEach((profil) => {
@@ -619,56 +620,94 @@ export default function Admin() {
           <h2>Daftar Semua Pesanan</h2>
           {orders.length === 0 ? <p>Belum ada pesanan yang masuk.</p> : null}
           {orders.map((order) => {
+            const profil = profilMap[order.user_id];
+            const tautanPelanggan = profil
+              ? tautanWa(
+                  profil.no_hp,
+                  'Halo ' +
+                    (profil.nama_lengkap || 'pelanggan Rispicy') +
+                    '. Saya admin Rispicy. Saya menghubungi terkait pesanan kamu pada ' +
+                    formatTanggal(order.tanggal_order) +
+                    ' dengan total ' +
+                    rp(order.total) +
+                    '. Status pesanan saat ini adalah ' +
+                    (STATUS_LABEL[order.status_order] || order.status_order) +
+                    '. Terima kasih.'
+                )
+              : '';
             return (
-              <div key={order.id_order} className="cart-row">
-                <div>
+              <article key={order.id_order} className="order-card">
+                <div className="order-head">
                   <strong>Pesanan nomor {order.id_order}</strong>
-                  <p>
-                    {formatTanggal(order.tanggal_order)} oleh{' '}
-                    {profilMap[order.user_id]
-                      ? profilMap[order.user_id].nama_lengkap + ' dengan email ' + profilMap[order.user_id].email
-                      : 'pelanggan'}
-                    .
-                  </p>
+                  <span className="price">{rp(order.total)}</span>
                 </div>
-                <span>{rp(order.total)}</span>
-                {order.bukti_bayar ? (
-                  <span>
-                    {buktiMap[order.bukti_bayar] ? (
-                      <a href={buktiMap[order.bukti_bayar]} target="_blank" rel="noreferrer">
-                        <img src={buktiMap[order.bukti_bayar]} alt="Gambar bukti pembayaran pesanan ini" className="bukti-thumb" />
-                      </a>
+                <p className="order-meta">
+                  {formatTanggal(order.tanggal_order)} oleh {profil ? profil.nama_lengkap : 'pelanggan'}
+                  {profil ? ' dengan email ' + profil.email : ''}.
+                </p>
+                <div className="order-proof">
+                  {order.bukti_bayar && buktiMap[order.bukti_bayar] ? (
+                    <a href={buktiMap[order.bukti_bayar]} target="_blank" rel="noreferrer" aria-label="Buka gambar bukti pembayaran pesanan ini">
+                      <img src={buktiMap[order.bukti_bayar]} alt="Gambar bukti pembayaran pesanan ini" className="bukti-thumb" />
+                    </a>
+                  ) : null}
+                  <div className="order-proof-text">
+                    {order.bukti_bayar ? (
+                      <p>Bukti bayar diunggah pada {formatTanggal(order.bukti_diunggah_at)}.</p>
+                    ) : (
+                      <p>Belum ada bukti bayar.</p>
+                    )}
+                    {order.bukti_bayar && !buktiMap[order.bukti_bayar] ? (
+                      <p>Gambar bukti bayar belum dapat dibuka saat ini.</p>
                     ) : null}
-                    <p>Bukti bayar diunggah pada {formatTanggal(order.bukti_diunggah_at)}.</p>
-                    {buktiMap[order.bukti_bayar] ? (
+                  </div>
+                </div>
+                <div className="order-actions">
+                  <label className="order-status">
+                    Status pesanan
+                    <select
+                      value={order.status_order}
+                      onChange={(e) => {
+                        ubahStatus(order.id_order, e.target.value);
+                      }}
+                    >
+                      {STATUS_OPTIONS.map((status) => {
+                        return (
+                          <option key={status} value={status}>
+                            {STATUS_LABEL[status]}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                  <div className="order-buttons">
+                    {tautanPelanggan ? (
+                      <a
+                        className="wa-small"
+                        href={tautanPelanggan}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="Chat pelanggan ini lewat WhatsApp"
+                        title="Chat pelanggan ini lewat WhatsApp"
+                      >
+                        <IkonWhatsApp ukuran={20} />
+                      </a>
+                    ) : (
+                      <span className="wa-small wa-disabled" title="Pelanggan ini belum mengisi nomor telepon." aria-hidden="true">
+                        <IkonWhatsApp ukuran={20} />
+                      </span>
+                    )}
+                    {order.bukti_bayar && buktiMap[order.bukti_bayar] ? (
                       <a className="btn-light" href={buktiMap[order.bukti_bayar]} target="_blank" rel="noreferrer">
                         Lihat bukti bayar
                       </a>
-                    ) : (
-                      <p>Bukti bayar sudah diunggah. Gambar bukti bayar belum dapat dibuka saat ini.</p>
-                    )}
-                  </span>
-                ) : (
-                  <span>Belum ada bukti bayar.</span>
-                )}
-                <select
-                  value={order.status_order}
-                  onChange={(e) => {
-                    ubahStatus(order.id_order, e.target.value);
-                  }}
-                >
-                  {STATUS_OPTIONS.map((status) => {
-                    return (
-                      <option key={status} value={status}>
-                        {STATUS_LABEL[status]}
-                      </option>
-                    );
-                  })}
-                </select>
-                <a className="btn-light" href={'#/pembayaran/' + order.id_order}>
-                  Lihat Pembayaran
-                </a>
-              </div>
+                    ) : null}
+                    <a className="btn-light" href={'#/pembayaran/' + order.id_order}>
+                      Lihat Pembayaran
+                    </a>
+                  </div>
+                </div>
+              </article>
             );
           })}
         </section>
@@ -708,15 +747,17 @@ export default function Admin() {
           <h2>Unduh dan Impor Data</h2>
           <h3>Unduh Data sebagai Berkas CSV</h3>
           <p>Data yang sudah dimuat di panel ini dapat diunduh sebagai berkas CSV untuk disimpan atau dibuka di aplikasi lembar kerja.</p>
+          <div className="card-actions">
           <button type="button" className="btn-light" onClick={() => { unduhKategoriCsv(); }}>
             Unduh Kategori CSV
-          </button>{' '}
+          </button>
           <button type="button" className="btn-light" onClick={() => { unduhProdukCsv(); }}>
             Unduh Produk CSV
-          </button>{' '}
+          </button>
           <button type="button" className="btn-light" onClick={() => { unduhPesananCsv(); }}>
             Unduh Pesanan CSV
           </button>
+          </div>
 
           <h3>Impor Kategori dari Berkas CSV</h3>
           <p>Judul kolom yang diharapkan pada baris pertama berkas adalah: nama_kategori, deskripsi</p>

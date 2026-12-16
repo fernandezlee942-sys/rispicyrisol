@@ -71,3 +71,27 @@
   justify-content: center;
   font-weight: 800;
 }
+
+/* Kepala halaman dibuat ringkas dan tetap rapi pada layar Android. */
+.main-nav a,
+.nav-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 700px) {
+  .site-header {
+    padding: 10px 14px;
+    gap: 6px 12px;
+  }
+
+  .brand {
+    font-size: 24px;
+  }
+
+  .main-nav {
+    gap: 4px 14px;
+    font-size: 15px;
+  }
+}

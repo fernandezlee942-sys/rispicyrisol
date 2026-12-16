@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Admin from './pages/Admin';
 import AiChat from './components/AiChat';
+import TombolWhatsAppToko from './components/WhatsApp';
 import { AuthProvider } from './logic/AuthContext';
 
 /* Komponen ini mengatur halaman yang tampil berdasarkan alamat hash. */
@@ -76,6 +77,7 @@ function Shell() {
         <p>Rispicy menjual risoles buatan rumahan yang dibuat segar setiap hari.</p>
         <p>Silakan hubungi admin toko jika kamu membutuhkan bantuan untuk pesanan kamu.</p>
       </footer>
+      <TombolWhatsAppToko />
       <AiChat />
     </div>
   );

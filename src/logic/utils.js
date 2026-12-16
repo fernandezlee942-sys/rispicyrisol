@@ -160,3 +160,32 @@ export function pesanErrorAuth(error, konteks) {
   }
   return konteks + ' belum berhasil. Silakan periksa data kamu lalu coba lagi.';
 }
+
+/* Fungsi ini menormalkan nomor telepon Indonesia menjadi format internasional tanpa tanda tambah. */
+/* Nomor yang diawali angka 0 diubah menjadi awalan 62. Nomor yang diawali angka 8 diberi awalan 62. */
+export function normalisasiWa(nomor) {
+  const angka = String(nomor || '').replace(/\D/g, '');
+  if (!angka) {
+    return '';
+  }
+  if (angka.startsWith('62')) {
+    return angka;
+  }
+  if (angka.startsWith('0')) {
+    return '62' + angka.slice(1);
+  }
+  if (angka.startsWith('8')) {
+    return '62' + angka;
+  }
+  return angka;
+}
+
+/* Fungsi ini membuat alamat WhatsApp dengan pesan awal yang sudah terisi. */
+/* Hasil kosong berarti nomor telepon tidak tersedia sehingga tombol WhatsApp tidak ditampilkan. */
+export function tautanWa(nomor, pesan) {
+  const tujuan = normalisasiWa(nomor);
+  if (!tujuan) {
+    return '';
+  }
+  return 'https://wa.me/' + tujuan + '?text=' + encodeURIComponent(pesan || '');
+}

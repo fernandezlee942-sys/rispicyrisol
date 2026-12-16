@@ -137,3 +137,37 @@
   background: #cbb59b;
   cursor: not-allowed;
 }
+
+/* Panel obrolan AI disesuaikan agar muat pada layar Android. */
+.ai-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.ai-input {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.ai-send {
+  min-height: 44px;
+  flex: none;
+}
+
+@media (max-width: 700px) {
+  .ai-fab {
+    right: 16px;
+    bottom: 16px;
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+
+  .ai-panel {
+    right: 12px;
+    left: 12px;
+    bottom: 76px;
+    width: auto;
+    height: min(520px, calc(100dvh - 110px));
+  }
+}

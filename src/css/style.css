@@ -321,3 +321,233 @@ body {
 .turnstile-box {
   margin: 6px 0;
 }
+
+/* Gaya tambahan versi 6 untuk kerapian tampilan dan layar Android. */
+/* Semua tombol dan kolom isian dibuat cukup besar untuk disentuh dengan jari. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  line-height: 1.55;
+}
+
+img {
+  max-width: 100%;
+}
+
+.btn-main,
+.btn-light,
+.chip,
+.hero-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-align: center;
+}
+
+.field input,
+.field textarea,
+.field select,
+.cart-row input,
+.cart-row select {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.cart-row input[type='number'] {
+  width: 84px;
+}
+
+.turnstile-box {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Kartu pesanan panel admin disusun bertumpuk agar rapi di layar sempit dan lebar. */
+.order-card {
+  background: #ffffff;
+  border: 1px solid #ffe3c2;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.order-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.order-meta {
+  margin: 6px 0 0;
+  color: #7a5a3a;
+  overflow-wrap: anywhere;
+}
+
+.order-proof {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.order-proof .bukti-thumb {
+  margin-bottom: 0;
+  flex: none;
+}
+
+.order-proof-text p {
+  margin: 0;
+}
+
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.order-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  flex: 1 1 220px;
+}
+
+.order-status select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d8b98f;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  background: #ffffff;
+}
+
+.order-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Tombol WhatsApp kecil pada daftar pesanan admin. */
+.wa-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #ffffff;
+  text-decoration: none;
+  flex: none;
+}
+
+.wa-small.wa-disabled {
+  background: #cbb59d;
+}
+
+/* Tombol WhatsApp melayang berada di atas tombol Tanya AI di kanan bawah. */
+.wa-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 84px;
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #ffffff;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding: 18px 14px 96px;
+  }
+
+  .hero {
+    padding: 24px 18px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    padding: 10px;
+  }
+
+  .card-img {
+    height: 110px;
+  }
+
+  .card-desc {
+    min-height: 0;
+    font-size: 14px;
+  }
+
+  .card-actions .btn-main,
+  .card-actions .btn-light {
+    flex: 1 1 auto;
+  }
+
+  .form {
+    padding: 16px 14px;
+  }
+
+  .cart-row {
+    align-items: flex-start;
+  }
+
+  .cart-row > div {
+    flex: 1 1 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .order-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .order-buttons .btn-light {
+    flex: 1 1 auto;
+  }
+
+  .wa-fab {
+    right: 16px;
+    bottom: 80px;
+  }
+}
+
+@media (max-width: 380px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .price {
+    font-size: 16px;
+  }
+
+  .hero h1 {
+    font-size: 24px;
+  }
+}
